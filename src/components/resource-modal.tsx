@@ -8,6 +8,7 @@ import ResourceDeletePopover from './resource-delete-popover';
 
 import { CreateResource, type Resource, UpdateResource } from '@/apis/resource';
 import { useMedia } from '@/hooks/use-media';
+import { useSpaceRole } from '@/hooks/use-role';
 import { useToast } from '@/hooks/use-toast';
 import resourceStore from '@/stores/resource';
 import spaceStore from '@/stores/space';
@@ -37,9 +38,13 @@ const ResourceManage = memo(
         const { toast } = useToast();
 
         const { isMobile } = useMedia();
+        const { isEditor } = useSpaceRole();
         const { onModify } = props;
 
         function show(resource: Resource | string | undefined) {
+            if (!isEditor) {
+                return;
+            }
             if (!resource) {
                 setIsCreate(true);
             } else if (typeof resource === 'string') {
@@ -56,6 +61,9 @@ const ResourceManage = memo(
         }
 
         const create = useCallback(async () => {
+            if (!isEditor) {
+                return;
+            }
             setIsLoading(true);
             try {
                 await CreateResource(currentSelectedSpace, id, title, cycle, tag, description);
@@ -68,10 +76,10 @@ const ResourceManage = memo(
                 console.error(e);
             }
             setIsLoading(false);
-        }, [currentSelectedSpace, id, title, cycle, tag, description]);
+        }, [currentSelectedSpace, id, title, cycle, tag, description, isEditor, onModify, onClose, toast, t]);
 
         const update = useCallback(async () => {
-            if (!id) {
+            if (!isEditor || !id || id === 'knowledge') {
                 return;
             }
             setIsLoading(true);
@@ -86,15 +94,12 @@ const ResourceManage = memo(
                 console.error(e);
             }
             setIsLoading(false);
-        }, [currentSelectedSpace, id, title, cycle, tag, description]);
+        }, [currentSelectedSpace, id, title, cycle, tag, description, isEditor, onModify, onClose, toast, t]);
 
         const onDelete = useCallback(async () => {
             onModify && onModify();
             onClose();
-            toast({
-                title: t('Success')
-            });
-        }, [currentSelectedSpace, id, title, cycle, tag, description]);
+        }, [onModify, onClose]);
 
         useImperativeHandle(ref, () => {
             return {
@@ -193,16 +198,18 @@ const ResourceManage = memo(
 
                             <ModalFooter className="flex justify-center">
                                 <ButtonGroup variant="flat" size="md">
-                                    <Button
-                                        className=" text-white bg-gradient-to-br from-pink-300 to-indigo-300 dark:from-indigo-500 dark:to-pink-500"
-                                        isLoading={isLoading}
-                                        size="md"
-                                        onPress={isCreate ? create : update}
-                                    >
-                                        {isCreate ? t('Submit') : t('Update')}
-                                    </Button>
-                                    {isCreate || (
-                                        <ResourceDeletePopover resource={resource} onDelete={onDelete}>
+                                    {isEditor && (
+                                        <Button
+                                            className=" text-white bg-gradient-to-br from-pink-300 to-indigo-300 dark:from-indigo-500 dark:to-pink-500"
+                                            isLoading={isLoading}
+                                            size="md"
+                                            onPress={isCreate ? create : update}
+                                        >
+                                            {isCreate ? t('Submit') : t('Update')}
+                                        </Button>
+                                    )}
+                                    {isEditor && !isCreate && id !== 'knowledge' && resource?.id !== 'knowledge' && (
+                                        <ResourceDeletePopover resource={resource ?? undefined} onDelete={onDelete}>
                                             <Button color="danger">{t('Delete')}</Button>
                                         </ResourceDeletePopover>
                                     )}

@@ -23,14 +23,14 @@ export default memo(function DeleteKnowledgePopover({
     const { toast } = useToast();
 
     async function deleteResource() {
-        if (!resource) {
+        if (!resource || resource.id === 'knowledge') {
             return;
         }
         setLoading(true);
         try {
             await DeleteResource(resource.space_id, resource.id);
             toast({
-                title: t('Success')
+                title: t('Resource deleted unbound')
             });
             onDelete(resource.id);
             onOpenChange();
@@ -53,9 +53,11 @@ export default memo(function DeleteKnowledgePopover({
                                 <ModalHeader className="flex flex-col gap-1">{t('Delete Enter')}</ModalHeader>
                                 <ModalBody>
                                     <p className="text-base text-wrap break-words">
+                                        {t('You will delete resource and unbind')}
                                         {resource.title && (
                                             <>
-                                                {t('You will delete resource')}: &quot;<span className="font-bold text-red-500">{resource.title}</span>&quot;
+                                                <br />
+                                                &quot;<span className="font-bold text-red-500">{resource.title}</span>&quot;
                                             </>
                                         )}
                                         <br /> ID: {resource.id}

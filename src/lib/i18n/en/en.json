@@ -93,6 +93,8 @@
     "ManageSpace": "Manage Space",
     "You will delete knowledge": "You will delete knowledge",
     "You will delete resource": "You will delete resource",
+    "You will delete resource and unbind": "You will delete this resource type. Its content will move to the default category \"knowledge\" and the body will be kept. The content itself will not be deleted",
+    "Resource deleted unbound": "Resource type deleted. Content has been moved back to the default category",
     "Delete Enter": "Delete Enter",
     "createSpaceNameLabel": "Space Name",
     "createSpaceDescriptionLabel": "Space Description",
