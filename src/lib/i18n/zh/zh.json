@@ -93,6 +93,8 @@
     "ManageSpace": "管理空间",
     "You will delete knowledge": "你将要删除知识片段",
     "You will delete resource": "你将要删除资源类型",
+    "You will delete resource and unbind": "你将要删除该资源类型。其下内容会移至默认分类「知识点」（knowledge）并保留正文，不会删除内容本身",
+    "Resource deleted unbound": "已删除资源类型，内容已回到默认分类",
     "Delete Enter": "确认删除",
     "createSpaceNameLabel": "空间名称",
     "createSpaceDescriptionLabel": "空间描述",

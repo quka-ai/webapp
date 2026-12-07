@@ -91,6 +91,8 @@
     "ManageSpace": "スペース管理",
     "You will delete knowledge": "知識を削除します",
     "You will delete resource": "リソースを削除します",
+    "You will delete resource and unbind": "このリソース種別を削除します。配下の内容は既定の分類「knowledge」へ移され、本文は保持されます。内容そのものは削除されません",
+    "Resource deleted unbound": "リソース種別を削除しました。内容は既定の分類に戻りました",
     "Delete Enter": "削除を確定",
     "createSpaceNameLabel": "スペース名",
     "createSpaceDescriptionLabel": "スペースの説明",

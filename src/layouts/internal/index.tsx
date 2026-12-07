@@ -44,7 +44,7 @@ import { useChatPageCondition } from '@/hooks/use-chat-page';
 import { useMedia } from '@/hooks/use-media';
 import { usePlan } from '@/hooks/use-plan';
 import { useGroupedResources } from '@/hooks/use-resource';
-import { useSystemRole } from '@/hooks/use-role';
+import { useSpaceRole, useSystemRole } from '@/hooks/use-role';
 import resourceStore, { loadSpaceResource, setCurrentSelectedResource } from '@/stores/resource';
 import sessionStore, { setCurrentSelectedSession } from '@/stores/session';
 import { closeSocket } from '@/stores/socket';
@@ -68,15 +68,17 @@ export default function Component({ children }: { children: React.ReactNode }) {
     const { sessionID } = useParams();
 
     const { isSystemAdmin } = useSystemRole();
+    const { isEditor } = useSpaceRole();
 
     const { groupedResources, resourceList, resourceLoading, listResource } = useResourceMode();
 
     const resourceManage = useRef<{ show: (resource?: any) => void }>(null);
     const showCreateResource = useCallback(() => {
-        if (resourceManage.current) {
-            resourceManage.current.show();
+        if (!isEditor || !resourceManage.current) {
+            return;
         }
-    }, [resourceManage]);
+        resourceManage.current.show();
+    }, [isEditor]);
 
     const onResourceModify = useCallback(() => {
         listResource(currentSelectedSpace);
@@ -261,10 +263,20 @@ export default function Component({ children }: { children: React.ReactNode }) {
                                 </Button>
                             ) : (
                                 <>
-                                    <Button className="mx-1" color="primary" variant="solid" startContent={<Icon icon="ic:outline-create-new-folder" width={24} />} onPress={showCreateResource}>
-                                        {t('New Resource')}
-                                    </Button>
-                                    <ResourceManage ref={resourceManage} onModify={onResourceModify} />
+                                    {isEditor && (
+                                        <>
+                                            <Button
+                                                className="mx-1"
+                                                color="primary"
+                                                variant="solid"
+                                                startContent={<Icon icon="ic:outline-create-new-folder" width={24} />}
+                                                onPress={showCreateResource}
+                                            >
+                                                {t('New Resource')}
+                                            </Button>
+                                            <ResourceManage ref={resourceManage} onModify={onResourceModify} />
+                                        </>
+                                    )}
                                     {/* <Spacer y={2} /> */}
                                     {/* <Input
                                     fullWidth
