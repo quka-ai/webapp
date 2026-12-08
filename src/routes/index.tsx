@@ -18,6 +18,7 @@ import CreateKnowledge from '@/pages/dashboard/create-knowledge';
 import EditKnowledge from '@/pages/dashboard/edit-knowledge';
 import Journal from '@/pages/dashboard/journal/journal';
 import Knowledge from '@/pages/dashboard/knowledge';
+import PiTrial from '@/pages/dashboard/pi-trial';
 import PodcastDetail from '@/pages/dashboard/podcast/[id]';
 import PodcastList from '@/pages/dashboard/podcast/podcasts';
 import RSSDigestDetail from '@/pages/dashboard/rss-digest/[id]/page';
@@ -248,6 +249,10 @@ const routes = createBrowserRouter([
                     {
                         path: ':spaceID/chat/session/:sessionID',
                         element: <ChatSession />
+                    },
+                    {
+                        path: ':spaceID/pi-trial',
+                        element: <PiTrial />
                     }
                 ]
             },

@@ -7,10 +7,16 @@ export interface CentrifugeMessage {
     data: any;
 }
 
+export interface ChannelWatch {
+    onSubscribed?: () => void;
+    onError?: (error: unknown) => void;
+}
+
 export class CentrifugeManager {
     private centrifuge: Centrifuge | null = null;
     private subscriptions: Map<string, Subscription> = new Map();
     private callbacks: Map<string, Array<(msg: CentrifugeMessage) => void>> = new Map();
+    private channelWatches: Map<string, ChannelWatch[]> = new Map();
     private logging: boolean = false;
     private endpoint: string = '';
     private appid: string = '';
@@ -103,6 +109,43 @@ export class CentrifugeManager {
             this.centrifuge = null;
             this.subscriptions.clear();
             this.callbacks.clear();
+            this.channelWatches.clear();
+        }
+    }
+
+    watch(channel: string, watch: ChannelWatch): () => void {
+        const list = this.channelWatches.get(channel) ?? [];
+        list.push(watch);
+        this.channelWatches.set(channel, list);
+        return () => {
+            const current = this.channelWatches.get(channel);
+            if (!current) {
+                return;
+            }
+            const next = current.filter(item => item !== watch);
+            if (next.length === 0) {
+                this.channelWatches.delete(channel);
+            } else {
+                this.channelWatches.set(channel, next);
+            }
+        };
+    }
+
+    private emitWatch(channel: string, kind: 'subscribed' | 'error', error?: unknown) {
+        const list = this.channelWatches.get(channel);
+        if (!list || list.length === 0) {
+            return;
+        }
+        for (const watch of [...list]) {
+            try {
+                if (kind === 'subscribed') {
+                    watch.onSubscribed?.();
+                } else {
+                    watch.onError?.(error);
+                }
+            } catch (err) {
+                console.error('Error in centrifuge channel watch:', err);
+            }
         }
     }
 
@@ -212,6 +255,7 @@ export class CentrifugeManager {
 
                     subscription.on('subscribed', () => {
                         this.logInfo(`Subscribed to channel: ${channel}`);
+                        this.emitWatch(channel, 'subscribed');
                     });
 
                     subscription.on('unsubscribed', () => {
@@ -222,6 +266,7 @@ export class CentrifugeManager {
 
                     subscription.on('error', error => {
                         this.logInfo(`Subscription error for channel ${channel}: ${error}`);
+                        this.emitWatch(channel, 'error', error);
                     });
 
                     subscription.subscribe();

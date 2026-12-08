@@ -53,6 +53,7 @@ import userStore, { logout } from '@/stores/user';
 
 export default function Component({ children }: { children: React.ReactNode }) {
     const { t } = useTranslation();
+    const { t: tPi } = useTranslation('pi-trial');
     const navigate = useNavigate();
     const { isOpen, onOpenChange } = useDisclosure();
     const { isOpen: isDeleteModalOpen, onOpen: onDeleteModalOpen, onClose: onDeleteModalClose } = useDisclosure();
@@ -206,6 +207,16 @@ export default function Component({ children }: { children: React.ReactNode }) {
         navigate(`/dashboard/${currentSelectedSpace}/journal/${t}`);
     }
 
+    const openPiTrial = useCallback(() => {
+        if (!currentSelectedSpace) {
+            return;
+        }
+        navigate(`/dashboard/${currentSelectedSpace}/pi-trial`);
+        if (isMobile && isOpen) {
+            onOpenChange();
+        }
+    }, [currentSelectedSpace, isMobile, isOpen, navigate, onOpenChange]);
+
     const { userPlan } = usePlan();
 
     return (
@@ -251,6 +262,9 @@ export default function Component({ children }: { children: React.ReactNode }) {
                                 {t('Podcast')}
                             </Button>
                         </div>
+                        <Button className="mx-1" isDisabled={!currentSelectedSpace} startContent={<Icon icon="mdi:robot-outline" width={20} />} variant="bordered" onPress={openPiTrial}>
+                            {tPi('entry')}
+                        </Button>
                         <Spacer y={2} />
                     </div>
 

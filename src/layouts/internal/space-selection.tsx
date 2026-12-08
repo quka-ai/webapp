@@ -2,7 +2,7 @@ import { Button, Select, SelectItem, SelectSection, Skeleton } from '@heroui/rea
 import { Icon } from '@iconify/react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSnapshot } from 'valtio';
 import { subscribeKey } from 'valtio/utils';
 
@@ -31,7 +31,9 @@ export default function Component() {
             items: []
         }
     ]);
+    const { pathname } = useLocation();
     const { isChat } = useChatPageCondition();
+    const onPiTrial = pathname.includes('/pi-trial');
 
     const { spaces } = useSnapshot(spaceStore);
 
@@ -41,7 +43,9 @@ export default function Component() {
 
     function onSelected(key: string, redirect: boolean = false) {
         if (redirect) {
-            if (isChat) {
+            if (onPiTrial) {
+                navigate(`/dashboard/${key}/pi-trial`);
+            } else if (isChat) {
                 navigate(`/dashboard/${key}/chat`);
             } else {
                 navigate(`/dashboard/${key}/knowledge`);
@@ -93,7 +97,7 @@ export default function Component() {
         });
 
         return unSubscribe;
-    }, [workspaces, spaceID]);
+    }, [workspaces, spaceID, pathname]);
 
     async function loadData() {
         try {

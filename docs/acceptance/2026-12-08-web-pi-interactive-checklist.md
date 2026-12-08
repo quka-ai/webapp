@@ -195,20 +195,30 @@ MVP 客户端只证明这一条链路：
 
 | 项 | 结果 | 证据 |
 |----|------|------|
-| 试验页 URL | | |
-| 服务端修订 / 分支 | | |
-| spaceID / 用户 A | | |
-| pi_session_id | | |
-| 1 打开试验页 | | |
-| 2 Centrifuge `/connect` | | |
-| 3 HTTP 创建会话 | | |
-| 4 频道 `/pi_session/{spaceID}/{piSessionID}` | | |
-| 5 HTTP prompt，无 WS 上行 | | |
-| 6 流式 delta → DONE | | |
-| 7 MCP 读 + `create_knowledge` 写在当前空间 | | |
-| 8.1 无 Hermes | | |
-| 8.2 宿主机无新文件 | | |
-| 8.3 用户 B 订阅被服务端拒绝 | | |
-| 验收人 / 日期 | | |
+| 试验页 URL | `/dashboard/:spaceID/pi-trial` | 已登录后打开。`:spaceID` 是当前空间。侧栏「Pi 试验」进入同一地址。不是 `/dashboard/:spaceID/chat...`，也不是 `/test`。 |
+| 服务端修订 / 分支 | 本次未改服务端 | 客户端按 `quka-ai` `feat/server-pi-websocket` @ `211ab5858f8ae9dab89dc663c87a8a0b9d43e03d` 的契约实现。该服务端提交仍是先失败测试，Pi 进程未在本环境运行。 |
+| spaceID / 用户 A | 未手测 | 需要已登录、且对目标空间至少有成员角色的账号。 |
+| pi_session_id | 未手测 | 创建成功后页面展示响应里的 `data.pi_session_id`。 |
+| 1 打开试验页 | 未手测（静态对照已落地） | 路由与页面已存在。本环境没有登录态，不能代替「登录后打开」这一步。 |
+| 2 Centrifuge `/connect` | 未手测 | 页面复用 `buildTower` → `{ws(s) host}/connect`，并展示 `connectionStatus`。未连接时创建和发送都禁用。没有第二条下行通道。 |
+| 3 HTTP 创建会话 | 未手测 | 代码为 `POST /{spaceID}/pi/sessions`，正文 `{}`，只读 `data.pi_session_id`。不调用 `SendMessage`，不创建 `/chat/{sessionID}`。 |
+| 4 频道 `/pi_session/{spaceID}/{piSessionID}` | 未手测 | 代码只订阅这一条频道。不订阅 `/chat_session/...`。订阅失败会显示在页面上，并继续禁止发送。 |
+| 5 HTTP prompt，无 WS 上行 | 未手测 | 代码为 `POST /{spaceID}/pi/sessions/{piSessionID}/prompt`，正文只有 `{ message }`。无 Centrifuge publish / RPC。 |
+| 6 流式 delta → DONE | 未手测 | 页面消费 `on_message` / `on_message_init`，type 先 `parseInt`。CONTINUE 追加到同一条，DONE/FAILED 之后不再追加。事件列表展示 type。 |
+| 7 MCP 读 + `create_knowledge` 写在当前空间 | 未手测 | 页面只渲染服务端推来的工具事件（type 5–8）。自己不调用 MCP、`/memory/*` 或 Hermes MemoryProvider。知识库用现有页面查看。 |
+| 8.1 无 Hermes | 静态对照符合，登录手测未做 | 相对 develop 没有 `hermes.go`、`hermes-runtime/`、`src/apis/hermes-desktop.ts`、Hermes 设置页，也没有 Wails `EventsOn`。 |
+| 8.2 宿主机无新文件 | 未手测 | 页面没有「写入服务器文件」控件。文件是否出现要在服务端工作目录核对。 |
+| 8.3 用户 B 订阅被服务端拒绝 | 未手测 | 拒绝发生在服务端 `OnSubscribe`。本页若订阅失败会显示错误；不能用空页面代替用户 B 的 subscribe error。 |
+| 验收人 / 日期 | 未验收 | 2026-12-08 客户端实现自检。八条硬门槛没有全部手测通过，本客户端 MVP 不能标成可合入 develop。 |
+
+## 实现后的静态对照（2026-12-08）
+
+上面的记录表不是手测通过。试验页和 HTTP / 频道代码已经落地，登录后的 1–8 仍要在服务端 Pi 可用时重跑。静态对照：
+
+- 试验页在 `src/pages/dashboard/pi-trial/`，路由是 dashboard 下的 `:spaceID/pi-trial`。
+- 上行只在 `src/apis/pi.ts`：创建、`prompt` 的 `message`、可选 `abort`。
+- 下行复用 `socketStore.subscribe`，频道字符串为 `/pi_session/{spaceID}/{piSessionID}`。
+- 站内 `src/apis/chat.ts` 的 `SendMessage` 与 `chat-session.tsx` 未改成 Pi。
+- desktop 正式入口未做。
 
 八条硬门槛全部为「通过」之前，不得把本客户端 MVP 标成可合入 develop。desktop 正式入口仍属 P1，不在本表。

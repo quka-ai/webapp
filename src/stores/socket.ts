@@ -1,6 +1,6 @@
 import { proxy } from 'valtio';
 
-import { CentrifugeManager, type CentrifugeMessage } from '@/lib/centrifuge-manager';
+import { CentrifugeManager, type CentrifugeMessage, type ChannelWatch } from '@/lib/centrifuge-manager';
 import userStore from '@/stores/user';
 
 export const CONNECTION_OK = 'ok';
@@ -13,6 +13,13 @@ const socketStore = proxy<SocketStore>({
 
 var centrifugeManager: CentrifugeManager;
 var isBuilding = false; // 防止重复调用
+
+export function watchChannel(channel: string, watch: ChannelWatch): () => void {
+    if (!centrifugeManager) {
+        return () => {};
+    }
+    return centrifugeManager.watch(channel, watch);
+}
 
 export function closeSocket() {
     centrifugeManager?.disconnect();
