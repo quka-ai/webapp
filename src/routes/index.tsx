@@ -29,13 +29,14 @@ import UserAdmin from '@/pages/dashboard/user-admin/user-admin';
 import Users from '@/pages/dashboard/user-admin/users/users';
 import Forgot from '@/pages/forgot';
 import Login from '@/pages/login';
+import RedactionReveal from '@/pages/redaction/reveal';
 import Reset from '@/pages/reset';
 import ShareKnowledge from '@/pages/share/knowledge';
 import PodcastSharePage from '@/pages/share/podcast';
 import ShareSessionPage from '@/pages/share/session';
 import SpaceLandingPage from '@/pages/space-landing';
 import Test from '@/pages/test';
-import { setLoginRedirect } from '@/stores/event';
+import eventStore, { setLoginRedirect } from '@/stores/event';
 import { buildTower } from '@/stores/socket';
 import spaceStore, { loadUserSpaces, setCurrentSelectedSpace } from '@/stores/space';
 import userStore, { logout, setUserInfo } from '@/stores/user';
@@ -56,7 +57,8 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
             return;
         }
 
-        if (isLogin && (!userInfo || !userInfo.userID)) {
+        // 还原页的 401 必须留在页内。这里若再请求 /user/info，全局拦截器会在凭证失效时 logout()。
+        if (isLogin && (!userInfo || !userInfo.userID) && !pathname.startsWith('/r/')) {
             // load user info
             async function Login(type: string, accessToken: string) {
                 try {
@@ -97,6 +99,7 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 }
 
 function PreLogin({ init, children }: { init?: boolean; children: ReactNode }) {
+    const { pathname } = useLocation();
     const { accessToken, loginToken, userInfo } = useSnapshot(userStore);
     const isLogin = useMemo(() => {
         return accessToken || loginToken;
@@ -114,13 +117,15 @@ function PreLogin({ init, children }: { init?: boolean; children: ReactNode }) {
         }
     }
 
-    return isLogin ? (
-        <>
-            <Navigate to="/dashboard" />
-        </>
-    ) : (
-        children
-    );
+    if (!isLogin) {
+        return children;
+    }
+
+    // 登录页在写入 token 后会立刻重渲染。若这里固定去 /dashboard，会盖掉 login.tsx 对 loginRedirect 的回跳。
+    // 只在 /login 且回跳目标是还原页时放行，其他页面仍去 /dashboard。
+    const redirectTo = pathname === '/login' && eventStore.loginRedirect?.startsWith('/r/') ? eventStore.loginRedirect : '/dashboard';
+
+    return <Navigate to={redirectTo} />;
 }
 
 const routes = createBrowserRouter([
@@ -164,6 +169,14 @@ const routes = createBrowserRouter([
             {
                 path: '/s/k/:token', // /share/knowledge
                 element: <ShareKnowledge />
+            },
+            {
+                path: '/r/:revealToken',
+                element: (
+                    <ProtectedRoute>
+                        <RedactionReveal />
+                    </ProtectedRoute>
+                )
             },
             {
                 path: '/s/s/:token',
