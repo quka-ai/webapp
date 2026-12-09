@@ -31,7 +31,7 @@ export default function Component() {
         <div
             className="flex h-screen w-screen items-center justify-end overflow-hidden bg-content1 p-2 sm:p-4 lg:p-8"
             style={{
-                backgroundImage: hasRedirect ? undefined : 'url(https://nextuipro.nyc3.cdn.digitaloceanspaces.com/components-images/black-background-texture.jpeg)',
+                backgroundImage: 'url(https://nextuipro.nyc3.cdn.digitaloceanspaces.com/components-images/black-background-texture.jpeg)',
                 backgroundSize: 'cover',
                 backgroundPosition: 'center'
             }}
@@ -49,7 +49,7 @@ export default function Component() {
                 <div className="text-center text-tiny text-default-400 md:text-start">
                     &copy; 2025 {Name}. All rights reserved.{' '}
                     {icpCode && (
-                        <a href={icpLink} target="_blank" rel="noreferrer">
+                        <a href={icpLink} target="_blank">
                             {icpCode}
                         </a>
                     )}
