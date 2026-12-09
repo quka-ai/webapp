@@ -3,21 +3,26 @@ import { Icon } from '@iconify/react';
 import { AxiosError } from 'axios';
 import { memo, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSnapshot } from 'valtio';
 
 import { Login, LoginWithAccessToken } from '@/apis/user';
 import { LogoIcon, Name } from '@/components/logo';
 import { toast } from '@/hooks/use-toast';
+import { discardMemoryLoginRedirect, resolveLoginRedirect } from '@/lib/login-redirect';
+import { useLoginRedirectReferrer } from '@/lib/referrer';
 import { md5, processAvatarUrl } from '@/lib/utils';
 import SignUp from '@/pages/signup';
-import eventStore from '@/stores/event';
 import { buildTower } from '@/stores/socket';
 import { setCurrentSelectedSpace, setUserSpaces } from '@/stores/space';
 import userStore, { setHost, setUserAccessToken, setUserInfo, setUserLoginToken } from '@/stores/user';
 
 export default function Component() {
     const [mode, setMode] = useState('login');
+    const [searchParams] = useSearchParams();
+    const hasRedirect = searchParams.has('redirect');
+
+    useLoginRedirectReferrer(hasRedirect);
 
     const icpCode = import.meta.env.VITE_ICP_CODE;
     const icpLink = import.meta.env.VITE_ICP_LINK || '#';
@@ -106,7 +111,14 @@ const LoginComponent = memo(function LoginComponent({ changeMode }: { changeMode
     );
 
     const navigate = useNavigate();
-    const { loginRedirect } = useSnapshot(eventStore);
+    const [searchParams] = useSearchParams();
+
+    function finishLogin() {
+        const target = resolveLoginRedirect(searchParams) ?? '/dashboard';
+
+        discardMemoryLoginRedirect();
+        navigate(target, { replace: true });
+    }
 
     // Clear all form states when switching login mode
     const toggleLoginMode = useCallback(() => {
@@ -155,7 +167,7 @@ const LoginComponent = memo(function LoginComponent({ changeMode }: { changeMode
                 console.log('socket connected');
             });
 
-            navigate(loginRedirect || '/dashboard', { replace: true });
+            finishLogin();
         } catch (e: any) {
             console.error(e);
         }
@@ -190,7 +202,7 @@ const LoginComponent = memo(function LoginComponent({ changeMode }: { changeMode
                 console.log('socket connected');
             });
 
-            navigate(loginRedirect || '/dashboard', { replace: true });
+            finishLogin();
         } catch (e: any) {
             e = e as AxiosError;
             if (e.response?.status === 403) {
@@ -262,8 +274,8 @@ const LoginComponent = memo(function LoginComponent({ changeMode }: { changeMode
                         errorMessage={accessTokenInvalid.message}
                         variant="bordered"
                         value={accessToken}
-                        onValueChange={setAccessTokenFunc}
                         autoComplete="off"
+                        onValueChange={setAccessTokenFunc}
                     />
                     {useSelfHost ? (
                         <Input
@@ -275,8 +287,8 @@ const LoginComponent = memo(function LoginComponent({ changeMode }: { changeMode
                             errorMessage={hostURLInvalid.message}
                             variant="bordered"
                             value={hostURL}
-                            onValueChange={setHostURLFunc}
                             autoComplete="off"
+                            onValueChange={setHostURLFunc}
                         />
                     ) : (
                         <Button

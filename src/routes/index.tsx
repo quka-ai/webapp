@@ -1,10 +1,11 @@
 import axios from 'axios';
 import { ReactNode, useEffect, useMemo } from 'react';
-import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSnapshot } from 'valtio';
 
 import { GetUserInfo } from '@/apis/user';
 import { App } from '@/App';
+import { buildLoginURL, discardMemoryLoginRedirect, resolveLoginRedirect } from '@/lib/login-redirect';
 import { autoLoginDirect, processAvatarUrl } from '@/lib/utils';
 import Dashboard from '@/pages/dashboard';
 import AIAdmin from '@/pages/dashboard/ai-admin/ai-admin';
@@ -29,13 +30,13 @@ import UserAdmin from '@/pages/dashboard/user-admin/user-admin';
 import Users from '@/pages/dashboard/user-admin/users/users';
 import Forgot from '@/pages/forgot';
 import Login from '@/pages/login';
+import RedactionReveal from '@/pages/redaction/reveal';
 import Reset from '@/pages/reset';
 import ShareKnowledge from '@/pages/share/knowledge';
 import PodcastSharePage from '@/pages/share/podcast';
 import ShareSessionPage from '@/pages/share/session';
 import SpaceLandingPage from '@/pages/space-landing';
 import Test from '@/pages/test';
-import { setLoginRedirect } from '@/stores/event';
 import { buildTower } from '@/stores/socket';
 import spaceStore, { loadUserSpaces, setCurrentSelectedSpace } from '@/stores/space';
 import userStore, { logout, setUserInfo } from '@/stores/user';
@@ -56,7 +57,8 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
             return;
         }
 
-        if (isLogin && (!userInfo || !userInfo.userID)) {
+        // 还原页的 401 必须留在页内。这里若再请求 /user/info，全局拦截器会在凭证失效时 logout()。
+        if (isLogin && (!userInfo || !userInfo.userID) && !pathname.startsWith('/r/')) {
             // load user info
             async function Login(type: string, accessToken: string) {
                 try {
@@ -88,19 +90,30 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
         }
     }, [isLogin, currentSelectedSpace, spaces]);
 
-    return isLogin
-        ? children
-        : (() => {
-              setLoginRedirect(pathname);
-              return <Navigate to="/login" />;
-          })();
+    return isLogin ? children : <Navigate to={buildLoginURL(pathname)} />;
 }
 
 function PreLogin({ init, children }: { init?: boolean; children: ReactNode }) {
+    const [searchParams] = useSearchParams();
     const { accessToken, loginToken, userInfo } = useSnapshot(userStore);
     const isLogin = useMemo(() => {
         return accessToken || loginToken;
     }, [accessToken, loginToken]);
+    const redirectTo = resolveLoginRedirect(searchParams);
+
+    if (!isLogin) {
+        if (!redirectTo) {
+            discardMemoryLoginRedirect();
+        }
+
+        return children;
+    }
+
+    discardMemoryLoginRedirect();
+
+    if (redirectTo) {
+        return <Navigate to={redirectTo} />;
+    }
 
     if (userInfo && userInfo.userID) {
         setCurrentSelectedSpace('');
@@ -114,13 +127,7 @@ function PreLogin({ init, children }: { init?: boolean; children: ReactNode }) {
         }
     }
 
-    return isLogin ? (
-        <>
-            <Navigate to="/dashboard" />
-        </>
-    ) : (
-        children
-    );
+    return <Navigate to="/dashboard" />;
 }
 
 const routes = createBrowserRouter([
@@ -164,6 +171,14 @@ const routes = createBrowserRouter([
             {
                 path: '/s/k/:token', // /share/knowledge
                 element: <ShareKnowledge />
+            },
+            {
+                path: '/r/:revealToken',
+                element: (
+                    <ProtectedRoute>
+                        <RedactionReveal />
+                    </ProtectedRoute>
+                )
             },
             {
                 path: '/s/s/:token',

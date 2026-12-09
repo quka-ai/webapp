@@ -1,0 +1,9 @@
+{
+    "title": "Restored memory",
+    "notice": "The following content is restored from your redacted memory; this link is valid for a short time.",
+    "cannotOpen": "This reveal link cannot be opened. The link may have expired, be invalid, or you may not have permission to view it.",
+    "sessionExpired": "Your sign-in has expired. Please sign in again.",
+    "signInAgain": "Sign in again",
+    "unavailable": "Unable to load right now. Please try again later.",
+    "retry": "Retry"
+}
