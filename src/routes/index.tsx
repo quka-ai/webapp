@@ -1,10 +1,11 @@
 import axios from 'axios';
 import { ReactNode, useEffect, useMemo } from 'react';
-import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSnapshot } from 'valtio';
 
 import { GetUserInfo } from '@/apis/user';
 import { App } from '@/App';
+import { buildLoginURL, discardMemoryLoginRedirect, resolveLoginRedirect } from '@/lib/login-redirect';
 import { autoLoginDirect, processAvatarUrl } from '@/lib/utils';
 import Dashboard from '@/pages/dashboard';
 import AIAdmin from '@/pages/dashboard/ai-admin/ai-admin';
@@ -36,7 +37,6 @@ import PodcastSharePage from '@/pages/share/podcast';
 import ShareSessionPage from '@/pages/share/session';
 import SpaceLandingPage from '@/pages/space-landing';
 import Test from '@/pages/test';
-import eventStore, { setLoginRedirect } from '@/stores/event';
 import { buildTower } from '@/stores/socket';
 import spaceStore, { loadUserSpaces, setCurrentSelectedSpace } from '@/stores/space';
 import userStore, { logout, setUserInfo } from '@/stores/user';
@@ -90,20 +90,30 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
         }
     }, [isLogin, currentSelectedSpace, spaces]);
 
-    return isLogin
-        ? children
-        : (() => {
-              setLoginRedirect(pathname);
-              return <Navigate to="/login" />;
-          })();
+    return isLogin ? children : <Navigate to={buildLoginURL(pathname)} />;
 }
 
 function PreLogin({ init, children }: { init?: boolean; children: ReactNode }) {
-    const { pathname } = useLocation();
+    const [searchParams] = useSearchParams();
     const { accessToken, loginToken, userInfo } = useSnapshot(userStore);
     const isLogin = useMemo(() => {
         return accessToken || loginToken;
     }, [accessToken, loginToken]);
+    const redirectTo = resolveLoginRedirect(searchParams);
+
+    if (!isLogin) {
+        if (!redirectTo) {
+            discardMemoryLoginRedirect();
+        }
+
+        return children;
+    }
+
+    discardMemoryLoginRedirect();
+
+    if (redirectTo) {
+        return <Navigate to={redirectTo} />;
+    }
 
     if (userInfo && userInfo.userID) {
         setCurrentSelectedSpace('');
@@ -117,15 +127,7 @@ function PreLogin({ init, children }: { init?: boolean; children: ReactNode }) {
         }
     }
 
-    if (!isLogin) {
-        return children;
-    }
-
-    // 登录页在写入 token 后会立刻重渲染。若这里固定去 /dashboard，会盖掉 login.tsx 对 loginRedirect 的回跳。
-    // 只在 /login 且回跳目标是还原页时放行，其他页面仍去 /dashboard。
-    const redirectTo = pathname === '/login' && eventStore.loginRedirect?.startsWith('/r/') ? eventStore.loginRedirect : '/dashboard';
-
-    return <Navigate to={redirectTo} />;
+    return <Navigate to="/dashboard" />;
 }
 
 const routes = createBrowserRouter([

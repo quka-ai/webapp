@@ -42,6 +42,7 @@ export function App({ children }: { children: React.ReactNode }) {
 
         link.rel = 'stylesheet';
         link.id = 'highlight-theme';
+        link.referrerPolicy = 'no-referrer';
         link.href = isDark ? '/css/hljs-github-dark.min.css' : '/css/hljs-github.min.css';
         document.head.appendChild(link);
 

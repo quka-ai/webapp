@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { getRedactionReveal } from '@/apis/redaction';
-import { setLoginRedirect } from '@/stores/event';
+import { buildLoginURL } from '@/lib/login-redirect';
+import { useNoReferrer } from '@/lib/referrer';
 import { logout } from '@/stores/user';
 
 type RevealPhase = 'loading' | 'success' | 'cannot-open' | 'relogin' | 'unavailable';
@@ -34,36 +35,6 @@ function phaseFromError(error: unknown): RevealPhase {
     }
 
     return 'cannot-open';
-}
-
-function useNoReferrer() {
-    useEffect(() => {
-        const existing = document.head.querySelector('meta[name="referrer"]');
-
-        if (existing instanceof HTMLMetaElement) {
-            const previous = existing.getAttribute('content');
-
-            existing.setAttribute('content', 'no-referrer');
-
-            return () => {
-                if (previous === null) {
-                    existing.removeAttribute('content');
-                } else {
-                    existing.setAttribute('content', previous);
-                }
-            };
-        }
-
-        const meta = document.createElement('meta');
-
-        meta.setAttribute('name', 'referrer');
-        meta.setAttribute('content', 'no-referrer');
-        document.head.appendChild(meta);
-
-        return () => {
-            meta.remove();
-        };
-    }, []);
 }
 
 export default function RedactionReveal() {
@@ -126,12 +97,23 @@ export default function RedactionReveal() {
 
     function onRelogin() {
         logout();
-        setLoginRedirect(pathname);
-        navigate('/login');
+        navigate(buildLoginURL(pathname));
     }
 
     function onRetry() {
         setAttempt(value => value + 1);
+    }
+
+    if (phase === 'success') {
+        return (
+            <section className="min-h-screen w-full bg-content2 px-3 py-4 sm:px-4 sm:py-8">
+                <article className="mx-auto w-full rounded-xl bg-content1 px-4 pb-10 pt-8 sm:px-10 md:max-w-[720px] md:px-[52px]">
+                    <h1 className="text-2xl font-medium text-foreground">{t('title')}</h1>
+                    <p className="mt-4 text-sm text-default-500">{t('notice')}</p>
+                    <div className="mt-6 whitespace-pre-wrap break-words text-base leading-7 text-foreground">{content}</div>
+                </article>
+            </section>
+        );
     }
 
     return (
@@ -140,13 +122,6 @@ export default function RedactionReveal() {
                 {phase === 'loading' ? (
                     <div className="flex items-center justify-center py-16">
                         <Spinner size="lg" />
-                    </div>
-                ) : null}
-                {phase === 'success' ? (
-                    <div className="flex flex-col gap-4">
-                        <h1 className="text-xl font-medium text-foreground">{t('title')}</h1>
-                        <p className="text-sm text-default-500">{t('notice')}</p>
-                        <div className="whitespace-pre-wrap break-words text-sm text-foreground">{content}</div>
                     </div>
                 ) : null}
                 {phase === 'cannot-open' ? <p className="text-sm text-foreground">{t('cannotOpen')}</p> : null}
